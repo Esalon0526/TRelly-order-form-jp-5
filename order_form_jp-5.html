@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>受注表自動生成システム</title>
+    <style>
+        body {
+            font-family: 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #2c5282;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .header h1 {
+            color: #2c5282;
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        
+        .upload-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .upload-area {
+            border: 3px dashed rgba(255,255,255,0.5);
+            padding: 40px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+        
+        .upload-area:hover {
+            border-color: white;
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .upload-area.dragover {
+            border-color: #48bb78;
+            background: rgba(72, 187, 120, 0.2);
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .upload-button {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid white;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+        }
+        
+        .upload-button:hover {
+            background: white;
+            color: #667eea;
+        }
+        
+        .system-container {
+            display: none;
+        }
+        
+        .form-section {
+            margin-bottom: 25px;
+        }
+        
+        .section-title {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 15px;
+            margin: 0 0 15px 0;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #2d3748;
+            font-size: 14px;
+        }
+        
+        input, select, textarea {
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .items-table th {
+            background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .items-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .items-table tr:hover {
+            background-color: #f7fafc;
+        }
+        
+        .add-item-btn {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+            transition: transform 0.2s ease;
+        }
+        
+        .add-item-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(72, 187, 120, 0.3);
+        }
+        
+        .total-section {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 8px 0;
+            font-size: 16px;
+        }
+        
+        .total-row.final {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2c5282;
+            border-top: 2px solid #2c5282;
+            padding-top: 10px;
+            margin-top: 15px;
+        }
+        
+        .submit-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: block;
+            margin: 30px auto 0;
+            transition: transform 0.2s ease;
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(56, 161, 105, 0.3);
+        }
+        
+        .order-summary {
+            margin-top: 30px;
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .summary-section {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .summary-section:last-child {
+            border-bottom: none;
+        }
+        
+        .order-complete {
+            margin-top: 30px;
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        .complete-section {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .complete-section:last-child {
+            border-bottom: none;
+        }
+        
+        .file-info {
+            background: #e6fffa;
+            border: 2px solid #38b2ac;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .product-count {
+            background: #f0fff4;
+            border: 2px solid #48bb78;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: bold;
+            color: #2f855a;
+        }
+        
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .items-table {
+                font-size: 12px;
+            }
+            
+            .items-table th, .items-table td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 id="systemTitle">📊 受注表自動生成システム</h1>
+            <p id="systemSubtitle" style="margin: 10px 0 0 0; color: #718096;">Excel File to Order Form Generator</p>
+        </div>
+        
+        <!-- エクセルファイルアップロード部分 -->
+        <div id="uploadSection" class="upload-section">
+            <h2 style="margin-top: 0; font-size: 24px;">📁 商品データファイルを読み込み</h2>
+            <p style="font-size: 16px; opacity: 0.9; margin-bottom: 0;">Excelファイル(.xlsx, .xls)をアップロードして受注システムを自動生成</p>
+            
+            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                <div style="font-size: 48px; margin-bottom: 15px;">📤</div>
+                <h3 style="margin: 0 0 10px 0;">クリックしてファイルを選択</h3>
+                <p style="margin: 0; opacity: 0.8;">またはファイルをここにドラッグ&ドロップ</p>
+                <button type="button" class="upload-button">📁 ファイルを選択</button>
+            </div>
+            
+            <input type="file" id="fileInput" accept=".xlsx,.xls" />
+            
+            <div style="margin-top: 20px; font-size: 14px; opacity: 0.8;">
+                <p><strong>対応ファイル形式:</strong> .xlsx, .xls</p>
+                <p><strong>必要な列:</strong> JANコード, 商品名, サイズ, カラー, 金額</p>
+            </div>
+        </div>
+        
+        <div id="fileInfo" class="file-info" style="display: none;">
+            <h3 style="color: #2c7a7b; margin: 0 0 10px 0;">✅ ファイル読み込み完了</h3>
+            <div id="fileDetails"></div>
+        </div>
+        
+        <div id="productCount" class="product-count" style="display: none;">
+            <div id="productCountText"></div>
+        </div>
+        
+        <!-- 受注システム本体 -->
+        <div id="orderSystem" class="system-container">
+            <form id="orderForm">
+                <div class="form-section">
+                    <h2 class="section-title">📝 基本情報</h2>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="orderNumber">受注番号 *</label>
+                            <input type="text" id="orderNumber" name="orderNumber" readonly style="background-color: #f7fafc; color: #2d3748; font-weight: bold;">
+                        </div>
+                        <div class="form-group">
+                            <label for="orderDate">受注日 *</label>
+                            <input type="date" id="orderDate" name="orderDate" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h2 class="section-title">🏢 お客様情報</h2>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="customerName">お客様名 *</label>
+                            <input type="text" id="customerName" name="customerName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="postalCode">郵便番号</label>
+                            <input type="text" id="postalCode" name="postalCode" placeholder="123-4567">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="customerAddress">住所</label>
+                            <input type="text" id="customerAddress" name="customerAddress">
+                        </div>
+                        <div class="form-group">
+                            <label for="customerPhone">電話番号</label>
+                            <input type="tel" id="customerPhone" name="customerPhone">
+                        </div>
+                        <div class="form-group">
+                            <label for="customerEmail">メールアドレス</label>
+                            <input type="email" id="customerEmail" name="customerEmail">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h2 class="section-title">📦 受注商品</h2>
+                    <table class="items-table" id="itemsTable">
+                        <thead>
+                            <tr>
+                                <th>商品選択</th>
+                                <th>商品名</th>
+                                <th>数量</th>
+                                <th>単価（円）</th>
+                                <th>小計（円）</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsBody">
+                            <tr>
+                                <td>
+                                    <select class="product-select" style="width: 100%; border: none; background: transparent; padding: 8px;" onchange="selectProduct(this)">
+                                        <option value="">商品を選択...</option>
+                                    </select>
+                                </td>
+                                <td class="item-name" style="padding: 12px; font-weight: 500;">-</td>
+                                <td><input type="number" class="item-quantity" min="1" value="1" style="width: 100%; border: none; background: transparent; text-align: center;" oninput="calculateSubtotal(this)"></td>
+                                <td class="item-price" style="text-align: right; font-weight: 500;">¥0</td>
+                                <td class="item-subtotal" style="text-align: right; font-weight: bold;">¥0</td>
+                                <td><button type="button" onclick="removeItem(this)" style="background: #e53e3e; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">削除</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <button type="button" class="add-item-btn" onclick="addItem()">+ 商品を追加</button>
+                </div>
+                
+                <div class="total-section">
+                    <div class="total-row">
+                        <span>商品合計:</span>
+                        <span id="subtotal">¥0</span>
+                    </div>
+                    <div class="total-row">
+                        <span>送料:</span>
+                        <span id="shipping">¥800</span>
+                    </div>
+                    <div class="total-row final">
+                        <span>合計【税込み】:</span>
+                        <span id="total">¥800</span>
+                    </div>
+                </div>
+                
+                <!-- 受注内容確認エリア -->
+                <div id="orderSummary" class="order-summary" style="display: none;">
+                    <h2 class="section-title">📋 受注内容確認</h2>
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; border: 2px solid #e9ecef;">
+                        <div class="summary-section">
+                            <h3 style="color: #2c5282; margin-bottom: 10px;">お客様情報</h3>
+                            <div id="customerSummary" style="margin-bottom: 15px;"></div>
+                        </div>
+                        <div class="summary-section">
+                            <h3 style="color: #2c5282; margin-bottom: 10px;">受注商品</h3>
+                            <div id="productsSummary" style="margin-bottom: 15px;"></div>
+                        </div>
+                        <div class="summary-section">
+                            <h3 style="color: #2c5282; margin-bottom: 10px;">金額</h3>
+                            <div id="amountSummary"></div>
+                        </div>
+                    </div>
+                    
+                    <div style="background: #fff3cd; border: 2px solid #ffc107; border-radius: 8px; padding: 20px; margin: 25px 0; text-align: center;">
+                        <h3 style="color: #856404; margin-bottom: 15px; font-size: 18px;">🏪 レジでのお会計について</h3>
+                        <div style="line-height: 1.8; color: #856404; font-size: 16px;">
+                            <p style="margin-bottom: 10px;"><strong>📱 この画面のままレジにお並びいただき、レジスタッフに掲示してください。</strong></p>
+                            <p style="margin-bottom: 0;"><strong>👩‍💼 レジスタッフはレジへ商品入力後、間違いがなければ確定ボタンを押してください。</strong></p>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button type="button" onclick="confirmOrder()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 15px 40px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-right: 15px;">この内容で受注を確定</button>
+                        <button type="button" onclick="editOrder()" style="background: linear-gradient(135deg, #718096 0%, #4a5568 100%); color: white; border: none; padding: 15px 40px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer;">修正する</button>
+                    </div>
+                    
+                    <!-- 受注完了画面 -->
+                    <div id="orderComplete" class="order-complete" style="display: none;">
+                        <div style="text-align: center; margin-bottom: 30px;">
+                            <h2 style="color: #38a169; font-size: 24px; margin-bottom: 10px;">✅ 受注が完了しました</h2>
+                            <p style="color: #666; font-size: 16px;">ありがとうございます。以下の内容で受注を承りました。</p>
+                        </div>
+                        
+                        <div style="background: #fff; border: 2px solid #38a169; border-radius: 12px; padding: 25px; margin-bottom: 25px; box-shadow: 0 4px 12px rgba(56, 161, 105, 0.1);">
+                            <h3 style="color: #2c5282; text-align: center; margin-bottom: 20px; font-size: 18px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">📋 受注内容</h3>
+                            
+                            <div class="complete-section">
+                                <h4 style="color: #2c5282; margin-bottom: 10px; font-size: 16px;">📄 受注情報</h4>
+                                <div id="completeOrderInfo" style="margin-bottom: 20px;"></div>
+                            </div>
+                            
+                            <div class="complete-section">
+                                <h4 style="color: #2c5282; margin-bottom: 10px; font-size: 16px;">👤 お客様情報</h4>
+                                <div id="completeCustomerInfo" style="margin-bottom: 20px;"></div>
+                            </div>
+                            
+                            <div class="complete-section">
+                                <h4 style="color: #2c5282; margin-bottom: 10px; font-size: 16px;">🛍️ ご注文商品</h4>
+                                <div id="completeProductsInfo" style="margin-bottom: 20px;"></div>
+                            </div>
+                            
+                            <div class="complete-section">
+                                <h4 style="color: #2c5282; margin-bottom: 10px; font-size: 16px;">💰 金額詳細</h4>
+                                <div id="completeAmountInfo"></div>
+                            </div>
+                        </div>
+                        
+                        <div style="background: #f0f8ff; border: 2px solid #4299e1; border-radius: 8px; padding: 20px; margin-bottom: 25px;">
+                            <h3 style="color: #2c5282; margin-bottom: 15px; text-align: center;">📢 重要なお知らせ</h3>
+                            <div style="line-height: 1.8; color: #2d3748;">
+                                <p style="margin-bottom: 10px;"><strong>📸 控えの保管について：</strong><br>
+                                この画面をスクリーンショットして控えとして保管してください。</p>
+                                
+                                <p style="margin-bottom: 10px;"><strong>📅 納期について：</strong><br>
+                                納品は<span style="color: #e53e3e; font-weight: bold;">3週間前後</span>いただいています。</p>
+                                
+                                <p style="margin-bottom: 0;"><strong>📞 お問い合わせについて：</strong><br>
+                                ご不明な点がございましたら、<strong>公式HP</strong>からお問い合わせください。</p>
+                            </div>
+                        </div>
+                        
+                        <div style="text-align: center;">
+                            <button type="button" onclick="newOrder()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 15px 40px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer;">新しい受注を作成</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="submit-btn">受注内容を確認</button>
+                
+                <div style="text-align: center; margin-top: 15px;">
+                    <button type="button" id="downloadCsvBtn" class="download-btn" onclick="downloadAllOrdersCSV()" style="background: linear-gradient(135deg, #38a169 0%, #2f855a 100%); color: white; border: none; padding: 12px 30px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; margin-right: 10px;">📥 全受注データをCSVダウンロード</button>
+                    <button type="button" onclick="clearAllData()" style="background: linear-gradient(135deg, #e53e3e 0%, #c53030 100%); color: white; border: none; padding: 12px 30px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer;">🗑️ 全データクリア</button>
+                    <div id="adminButtons" style="margin-top: 10px; display: none;">
+                        <button type="button" onclick="reloadFile()" style="background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%); color: white; border: none; padding: 12px 30px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; margin-right: 10px;">🔄 新しいファイルを読み込み</button>
+                        <button type="button" onclick="toggleAdminMode()" style="background: linear-gradient(135deg, #805ad5 0%, #6b46c1 100%); color: white; border: none; padding: 12px 30px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer;">⚙️ 管理者モード</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        // 受注データを保存する配列
+        let orderHistory = JSON.parse(localStorage.getItem('orderHistory') || '[]');
+        
+        // 受注番号の連番管理
+        let orderCounter = parseInt(localStorage.getItem('orderCounter') || '0') + 1;
+        
+        // 商品マスタデータ（動的に読み込み）
+        let products = [];
+        
+        // ファイルアップロード関連
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.querySelector('.upload-area');
+        
+        // ドラッグ&ドロップ対応
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        // ファイル処理
+        async function handleFile(file) {
+            try {
+                // ファイル形式チェック
+                if (!file.name.match(/\.(xlsx|xls)$/i)) {
+                    alert('Excelファイル(.xlsx, .xls)をアップロードしてください。');
+                    return;
+                }
+                
+                // ファイル情報表示
+                document.getElementById('fileDetails').innerHTML = `
+                    <strong>ファイル名:</strong> ${file.name}<br>
+                    <strong>ファイルサイズ:</strong> ${(file.size / 1024).toFixed(1)} KB<br>
+                    <strong>読み込み日時:</strong> ${new Date().toLocaleString('ja-JP')}
+                `;
+                document.getElementById('fileInfo').style.display = 'block';
+                
+                // ファイル読み込み
+                const arrayBuffer = await file.arrayBuffer();
+                const workbook = XLSX.read(arrayBuffer, {
+                    cellStyles: true,
+                    cellFormulas: true,
+                    cellDates: true,
+                    cellNF: true,
+                    sheetStubs: true
+                });
+                
+                // 最初のシートを取得
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                
+                // 商品データを抽出
+                parseProductData(jsonData);
+                
+            } catch (error) {
+                console.error('ファイル読み込みエラー:', error);
+                alert('ファイルの読み込みに失敗しました。ファイル形式を確認してください。');
+            }
+        }
+        
+        // 商品データ解析
+        function parseProductData(jsonData) {
+            products = [];
+            
+            // ヘッダー行を探す（JANコード、商品名、金額が含まれる行）
+            let headerRowIndex = -1;
+            let columnMapping = {};
+            
+            for (let i = 0; i < jsonData.length; i++) {
+                const row = jsonData[i];
+                if (row && row.length > 0) {
+                    // ヘッダーの候補となる列名を検索
+                    for (let j = 0; j < row.length; j++) {
+                        const cell = String(row[j] || '').toLowerCase();
+                        if (cell.includes('jan') || cell.includes('コード')) {
+                            columnMapping.code = j;
+                            headerRowIndex = i;
+                        }
+                        if (cell.includes('商品名') || cell.includes('名前')) {
+                            columnMapping.name = j;
+                        }
+                        if (cell.includes('サイズ')) {
+                            columnMapping.size = j;
+                        }
+                        if (cell.includes('カラー') || cell.includes('色')) {
+                            columnMapping.color = j;
+                        }
+                        if (cell.includes('金額') || cell.includes('価格') || cell.includes('単価')) {
+                            columnMapping.price = j;
+                        }
+                    }
+                    if (headerRowIndex !== -1 && Object.keys(columnMapping).length >= 3) {
+                        break;
+                    }
+                }
+            }
+            
+            if (headerRowIndex === -1) {
+                alert('適切なヘッダー行が見つかりません。JANコード、商品名、金額の列を含むExcelファイルをアップロードしてください。');
+                return;
+            }
+            
+            // データ行を処理（ヘッダー行の次から）
+            for (let i = headerRowIndex + 1; i < jsonData.length; i++) {
+                const row = jsonData[i];
+                if (row && row[columnMapping.code] && row[columnMapping.name] && row[columnMapping.price]) {
+                    const code = String(row[columnMapping.code] || '').trim();
+                    const baseName = String(row[columnMapping.name] || '').trim();
+                    const size = columnMapping.size !== undefined ? String(row[columnMapping.size] || '') : '';
+                    const color = columnMapping.color !== undefined ? String(row[columnMapping.color] || '') : '';
+                    const price = parseFloat(row[columnMapping.price]) || 0;
+                    
+                    if (code && baseName && price > 0) {
+                        // 商品名を構築（サイズとカラーがあれば追加）
+                        let fullName = baseName;
+                        const details = [];
+                        if (color) details.push(color);
+                        if (size) details.push(`サイズ${size}`);
+                        if (details.length > 0) {
+                            fullName += ` (${details.join('・')})`;
+                        }
+                        
+                        products.push({
+                            code: code,
+                            name: fullName,
+                            price: price
+                        });
+                    }
+                }
+            }
+            
+            if (products.length === 0) {
+                alert('商品データが見つかりませんでした。データ形式を確認してください。');
+                return;
+            }
+            
+            // 商品数表示
+            document.getElementById('productCountText').innerHTML = `
+                🎉 <strong>${products.length}商品</strong>を正常に読み込みました！<br>
+                お客様向けの受注表に移行します...
+            `;
+            document.getElementById('productCount').style.display = 'block';
+            
+            // 3秒後にお客様向け画面に移行
+            setTimeout(() => {
+                switchToCustomerView();
+            }, 2000);
+        }
+        
+        // お客様向け画面に切り替え
+        function switchToCustomerView() {
+            // タイトルを変更
+            document.getElementById('systemTitle').textContent = '受注表';
+            document.getElementById('systemSubtitle').textContent = 'Order Form';
+            
+            // アップロード関連を非表示
+            document.getElementById('uploadSection').style.display = 'none';
+            document.getElementById('fileInfo').style.display = 'none';
+            document.getElementById('productCount').style.display = 'none';
+            
+            // 受注システムを表示
+            document.getElementById('orderSystem').style.display = 'block';
+            
+            // お客様用URL生成機能を表示
+            showCustomerUrlGenerator();
+            
+            // 管理者ボタンを追加
+            addAdminButtons();
+            
+            // 受注システムを初期化
+            initializeOrderSystem();
+            
+            // スムーズにスクロール
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // お客様用URL生成機能
+        function showCustomerUrlGenerator() {
+            // 商品データをBase64エンコード
+            const encodedProducts = btoa(encodeURIComponent(JSON.stringify(products)));
+            
+            // 現在のURLベースにパラメータを追加
+            const baseUrl = window.location.href.split('?')[0];
+            const customerUrl = `${baseUrl}?mode=customer&data=${encodedProducts}`;
+            
+            // URL生成パネルを作成
+            const urlPanel = document.createElement('div');
+            urlPanel.id = 'customerUrlPanel';
+            urlPanel.style.cssText = `
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 20px;
+                border-radius: 12px;
+                margin-bottom: 25px;
+                text-align: center;
+                box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            `;
+            
+            urlPanel.innerHTML = `
+                <h3 style="margin: 0 0 15px 0; font-size: 18px;">🔗 お客様専用URL生成</h3>
+                <p style="margin: 0 0 15px 0; opacity: 0.9;">このURLをお客様に共有することで、商品データが自動読み込みされた受注画面にアクセスできます</p>
+                <div style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 8px; margin: 15px 0;">
+                    <input type="text" id="customerUrlInput" value="${customerUrl}" readonly 
+                           style="width: 100%; padding: 12px; border: none; border-radius: 6px; font-size: 14px; background: white; color: #333; box-sizing: border-box;">
+                </div>
+                <div style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                    <button onclick="copyCustomerUrl()" style="background: rgba(255,255,255,0.2); color: white; border: 2px solid white; padding: 12px 24px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: all 0.3s ease;">
+                        📋 URLをコピー
+                    </button>
+                    <button onclick="openCustomerUrl()" style="background: rgba(255,255,255,0.2); color: white; border: 2px solid white; padding: 12px 24px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: all 0.3s ease;">
+                        🔗 新しいタブで開く
+                    </button>
+                    <button onclick="generateQRCode()" style="background: rgba(255,255,255,0.2); color: white; border: 2px solid white; padding: 12px 24px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: all 0.3s ease;">
+                        📱 QRコード生成
+                    </button>
+                    <button onclick="hideUrlPanel()" style="background: rgba(255,255,255,0.1); color: white; border: 2px solid rgba(255,255,255,0.5); padding: 12px 24px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: all 0.3s ease;">
+                        ✕ 閉じる
+                    </button>
+                </div>
+                <div id="qrCodeContainer" style="margin-top: 20px; display: none;">
+                    <div style="background: white; padding: 20px; border-radius: 8px; display: inline-block;">
+                        <div id="qrCodeImage" style="text-align: center;">
+                            <div style="width: 200px; height: 200px; background: #f0f0f0; border: 2px dashed #ccc; display: flex; align-items: center; justify-content: center; color: #666;">
+                                QRコード<br>生成中...
+                            </div>
+                        </div>
+                        <p style="margin: 10px 0 0 0; color: #333; font-size: 14px; text-align: center;">
+                            お客様にこのQRコードを読み取ってもらってください
+                        </p>
+                    </div>
+                </div>
+            `;
+            
+            // フォームの上に挿入
+            const orderForm = document.getElementById('orderForm');
+            orderForm.parentNode.insertBefore(urlPanel, orderForm);
+        }
+        
+        // URLコピー機能
+        function copyCustomerUrl() {
+            const urlInput = document.getElementById('customerUrlInput');
+            urlInput.select();
+            urlInput.setSelectionRange(0, 99999); // モバイル対応
+            
+            try {
+                document.execCommand('copy');
+                alert('✅ お客様用URLをクリップボードにコピーしました！');
+            } catch (err) {
+                alert('❌ コピーに失敗しました。URLを手動で選択してコピーしてください。');
+            }
+        }
+        
+        // 新しいタブで開く
+        function openCustomerUrl() {
+            const customerUrl = document.getElementById('customerUrlInput').value;
+            window.open(customerUrl, '_blank');
+        }
+        
+        // QRコード生成（Google Chart API使用）
+        function generateQRCode() {
+            const customerUrl = document.getElementById('customerUrlInput').value;
+            const qrContainer = document.getElementById('qrCodeContainer');
+            const qrImage = document.getElementById('qrCodeImage');
+            
+            // Google Chart APIでQRコード生成
+            const qrApiUrl = `https://chart.googleapis.com/chart?cht=qr&chs=200x200&chl=${encodeURIComponent(customerUrl)}`;
+            
+            qrImage.innerHTML = `<img src="${qrApiUrl}" alt="QRコード" style="max-width: 200px; height: auto; border-radius: 4px;">`;
+            qrContainer.style.display = 'block';
+        }
+        
+        // URLパネルを隠す
+        function hideUrlPanel() {
+            const urlPanel = document.getElementById('customerUrlPanel');
+            if (urlPanel) {
+                urlPanel.style.display = 'none';
+            }
+        }
+        
+        // URLパラメータから商品データを読み込み
+        function loadProductsFromUrl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const mode = urlParams.get('mode');
+            const data = urlParams.get('data');
+            
+            if (mode === 'customer' && data) {
+                try {
+                    // Base64デコードして商品データを復元
+                    const decodedData = decodeURIComponent(atob(data));
+                    products = JSON.parse(decodedData);
+                    
+                    if (products.length > 0) {
+                        // お客様モードでシステムを初期化
+                        initializeCustomerMode();
+                        return true;
+                    }
+                } catch (error) {
+                    console.error('商品データの読み込みに失敗:', error);
+                    alert('商品データの読み込みに失敗しました。管理者にお問い合わせください。');
+                }
+            }
+            return false;
+        }
+        
+        // お客様モード初期化
+        function initializeCustomerMode() {
+            // タイトルを設定
+            document.getElementById('systemTitle').textContent = '受注表';
+            document.getElementById('systemSubtitle').textContent = 'Order Form';
+            
+            // アップロード画面を非表示
+            document.getElementById('uploadSection').style.display = 'none';
+            
+            // 受注システムを表示
+            document.getElementById('orderSystem').style.display = 'block';
+            
+            // 管理者機能を完全に隠す（お客様モード）
+            const adminButtons = document.querySelectorAll('[onclick*="clearAllData"], [onclick*="downloadAllOrdersCSV"]');
+            adminButtons.forEach(button => {
+                button.style.display = 'none';
+            });
+            
+            // 受注システム初期化
+            initializeOrderSystem();
+            
+            // 商品数表示
+            const productInfo = document.createElement('div');
+            productInfo.style.cssText = `
+                background: #e6fffa;
+                border: 2px solid #38b2ac;
+                border-radius: 8px;
+                padding: 15px;
+                margin-bottom: 25px;
+                text-align: center;
+                font-weight: bold;
+                color: #2c7a7b;
+            `;
+            productInfo.innerHTML = `✅ ${products.length}商品が読み込まれています`;
+            
+            const orderForm = document.getElementById('orderForm');
+            orderForm.parentNode.insertBefore(productInfo, orderForm);
+        }
+        
+        // ページ読み込み時の初期化
+        window.addEventListener('load', function() {
+            // URLパラメータをチェック
+            if (!loadProductsFromUrl()) {
+                // 通常の管理者モードとして起動
+                // 既存の初期化処理は不要（ファイル読み込み待ち）
+            }
+        });
+        
+        // 受注システム初期化
+        function initializeOrderSystem() {
+            // 現在の日付を設定
+            document.getElementById('orderDate').value = new Date().toISOString().split('T')[0];
+            
+            // 受注番号を設定（連番）
+            document.getElementById('orderNumber').value = orderCounter.toString().padStart(6, '0');
+            
+            // 最初の行の商品選択プルダウンのみ初期化
+            const firstSelect = document.querySelector('.product-select');
+            if (firstSelect) {
+                initializeProductSelect(firstSelect);
+            }
+            
+            // 金額計算
+            calculateTotal();
+        }
+        
+        // 商品選択プルダウンを初期化
+        function initializeProductSelects() {
+            const selects = document.querySelectorAll('.product-select');
+            selects.forEach(select => {
+                // 現在の選択値を保持
+                const currentValue = select.value;
+                
+                // 既存のオプションをクリア（最初のオプション以外）
+                while (select.options.length > 1) {
+                    select.removeChild(select.lastChild);
+                }
+                
+                // 商品オプションを追加
+                products.forEach(product => {
+                    const option = document.createElement('option');
+                    option.value = product.code;
+                    option.textContent = `${product.code} - ${product.name} (¥${product.price.toLocaleString()})`;
+                    select.appendChild(option);
+                });
+                
+                // 選択値を復元
+                if (currentValue) {
+                    select.value = currentValue;
+                }
+            });
+        }
+        
+        // 商品選択時の処理
+        function selectProduct(selectElement) {
+            const row = selectElement.closest('tr');
+            const selectedCode = selectElement.value;
+            
+            if (selectedCode) {
+                const product = products.find(p => p.code === selectedCode);
+                if (product) {
+                    row.querySelector('.item-name').textContent = product.name;
+                    row.querySelector('.item-price').textContent = '¥' + product.price.toLocaleString();
+                    calculateSubtotal(row.querySelector('.item-quantity'));
+                }
+            } else {
+                row.querySelector('.item-name').textContent = '-';
+                row.querySelector('.item-price').textContent = '¥0';
+                row.querySelector('.item-subtotal').textContent = '¥0';
+                calculateTotal();
+            }
+        }
+        
+        function addItem() {
+            const tbody = document.getElementById('itemsBody');
+            const newRow = tbody.rows[0].cloneNode(true);
+            
+            // 新しい行の値をリセット
+            const select = newRow.querySelector('.product-select');
+            select.selectedIndex = 0;
+            newRow.querySelector('.item-name').textContent = '-';
+            newRow.querySelector('.item-quantity').value = '1';
+            newRow.querySelector('.item-price').textContent = '¥0';
+            newRow.querySelector('.item-subtotal').textContent = '¥0';
+            
+            tbody.appendChild(newRow);
+            
+            // 新しい行のみの商品選択プルダウンを初期化
+            initializeProductSelect(select);
+        }
+        
+        // 単一の商品選択プルダウンを初期化
+        function initializeProductSelect(select) {
+            // 既存のオプションをクリア（最初のオプション以外）
+            while (select.options.length > 1) {
+                select.removeChild(select.lastChild);
+            }
+            
+            // 商品オプションを追加
+            products.forEach(product => {
+                const option = document.createElement('option');
+                option.value = product.code;
+                option.textContent = `${product.code} - ${product.name} (¥${product.price.toLocaleString()})`;
+                select.appendChild(option);
+            });
+        }
+        
+        function removeItem(button) {
+            const tbody = document.getElementById('itemsBody');
+            if (tbody.rows.length > 1) {
+                button.closest('tr').remove();
+                calculateTotal();
+            }
+        }
+        
+        function calculateSubtotal(element) {
+            const row = element.closest('tr');
+            const quantity = parseFloat(row.querySelector('.item-quantity').value) || 0;
+            const priceText = row.querySelector('.item-price').textContent;
+            const price = parseFloat(priceText.replace(/[¥,]/g, '')) || 0;
+            const subtotal = quantity * price;
+            
+            row.querySelector('.item-subtotal').textContent = '¥' + subtotal.toLocaleString();
+            calculateTotal();
+        }
+        
+        function calculateTotal() {
+            const subtotalElements = document.querySelectorAll('.item-subtotal');
+            let itemsTotal = 0;
+            
+            subtotalElements.forEach(element => {
+                const value = parseFloat(element.textContent.replace(/[¥,]/g, '')) || 0;
+                itemsTotal += value;
+            });
+            
+            const shipping = 800; // 送料固定
+            const grandTotal = itemsTotal + shipping;
+            
+            document.getElementById('subtotal').textContent = '¥' + itemsTotal.toLocaleString();
+            document.getElementById('shipping').textContent = '¥' + shipping.toLocaleString();
+            document.getElementById('total').textContent = '¥' + grandTotal.toLocaleString();
+        }
+        
+        document.getElementById('orderForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // 選択された商品をチェック
+            const rows = document.querySelectorAll('#itemsBody tr');
+            const selectedProducts = [];
+            
+            rows.forEach(row => {
+                const select = row.querySelector('.product-select');
+                const quantity = row.querySelector('.item-quantity').value;
+                
+                if (select.value && quantity > 0) {
+                    const product = products.find(p => p.code === select.value);
+                    selectedProducts.push({
+                        code: product.code,
+                        name: product.name,
+                        quantity: quantity,
+                        price: product.price
+                    });
+                }
+            });
+            
+            if (selectedProducts.length === 0) {
+                alert('商品を選択してください。');
+                return;
+            }
+            
+            // 必須項目チェック
+            const customerName = document.getElementById('customerName').value.trim();
+            if (!customerName) {
+                alert('お客様名を入力してください。');
+                return;
+            }
+            
+            // 受注内容確認エリアを表示
+            showOrderSummary(selectedProducts);
+        });
+        
+        // 受注内容確認表示
+        function showOrderSummary(selectedProducts) {
+            const summaryDiv = document.getElementById('orderSummary');
+            
+            // お客様情報
+            const customerInfo = `
+                <div style="line-height: 1.6;">
+                    <strong>受注番号:</strong> ${document.getElementById('orderNumber').value}<br>
+                    <strong>受注日:</strong> ${document.getElementById('orderDate').value}<br>
+                    <strong>お客様名:</strong> ${document.getElementById('customerName').value}<br>
+                    <strong>郵便番号:</strong> ${document.getElementById('postalCode').value || '未入力'}<br>
+                    <strong>住所:</strong> ${document.getElementById('customerAddress').value || '未入力'}<br>
+                    <strong>電話番号:</strong> ${document.getElementById('customerPhone').value || '未入力'}<br>
+                    <strong>メールアドレス:</strong> ${document.getElementById('customerEmail').value || '未入力'}
+                </div>
+            `;
+            document.getElementById('customerSummary').innerHTML = customerInfo;
+            
+            // 商品情報
+            let productsInfo = '<div style="line-height: 1.6;">';
+            selectedProducts.forEach((product, index) => {
+                const subtotal = product.quantity * product.price;
+                productsInfo += `
+                    <div style="margin-bottom: 10px; padding: 10px; background: white; border-radius: 4px; border-left: 4px solid #4299e1;">
+                        <strong>${index + 1}.</strong> ${product.name}<br>
+                        <span style="color: #666;">商品コード: ${product.code}</span><br>
+                        <span style="color: #666;">数量: ${product.quantity}個 × ¥${product.price.toLocaleString()} = ¥${subtotal.toLocaleString()}</span>
+                    </div>
+                `;
+            });
+            productsInfo += '</div>';
+            document.getElementById('productsSummary').innerHTML = productsInfo;
+            
+            // 金額情報
+            const amountInfo = `
+                <div style="line-height: 1.8; font-size: 16px;">
+                    <div style="display: flex; justify-content: space-between; padding: 5px 0;">
+                        <span>商品合計:</span>
+                        <span><strong>${document.getElementById('subtotal').textContent}</strong></span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 5px 0;">
+                        <span>送料:</span>
+                        <span><strong>${document.getElementById('shipping').textContent}</strong></span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 2px solid #2c5282; font-size: 18px; color: #2c5282;">
+                        <span><strong>合計【税込み】:</strong></span>
+                        <span><strong>${document.getElementById('total').textContent}</strong></span>
+                    </div>
+                </div>
+            `;
+            document.getElementById('amountSummary').innerHTML = amountInfo;
+            
+            // 確認エリアを表示し、フォームを隠す
+            summaryDiv.style.display = 'block';
+            document.querySelector('.submit-btn').style.display = 'none';
+            
+            // 確認エリアまでスクロール
+            summaryDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // 受注確定
+        function confirmOrder() {
+            // 選択された商品を再取得
+            const rows = document.querySelectorAll('#itemsBody tr');
+            const selectedProducts = [];
+            
+            rows.forEach(row => {
+                const select = row.querySelector('.product-select');
+                const quantity = row.querySelector('.item-quantity').value;
+                
+                if (select.value && quantity > 0) {
+                    const product = products.find(p => p.code === select.value);
+                    selectedProducts.push({
+                        code: product.code,
+                        name: product.name,
+                        quantity: quantity,
+                        price: product.price
+                    });
+                }
+            });
+            
+            // 受注データを履歴に保存
+            const orderData = {
+                orderNumber: document.getElementById('orderNumber').value,
+                orderDate: document.getElementById('orderDate').value,
+                customerName: document.getElementById('customerName').value,
+                postalCode: document.getElementById('postalCode').value || '',
+                customerAddress: document.getElementById('customerAddress').value || '',
+                customerPhone: document.getElementById('customerPhone').value || '',
+                customerEmail: document.getElementById('customerEmail').value || '',
+                products: selectedProducts,
+                subtotal: document.getElementById('subtotal').textContent,
+                shipping: document.getElementById('shipping').textContent,
+                total: document.getElementById('total').textContent,
+                timestamp: new Date().toISOString()
+            };
+            
+            orderHistory.push(orderData);
+            localStorage.setItem('orderHistory', JSON.stringify(orderHistory));
+            
+            // 受注番号のカウンターを更新
+            localStorage.setItem('orderCounter', orderCounter.toString());
+            
+            // 受注完了画面を表示
+            showOrderComplete(selectedProducts, orderData);
+        }
+        
+        // 受注完了画面表示
+        function showOrderComplete(selectedProducts, orderData) {
+            const completeDiv = document.getElementById('orderComplete');
+            const summaryDiv = document.getElementById('orderSummary');
+            
+            // 受注情報
+            const orderInfo = `
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; border-left: 4px solid #38a169;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; line-height: 1.6;">
+                        <div><strong>受注番号:</strong> ${orderData.orderNumber}</div>
+                        <div><strong>受注日:</strong> ${orderData.orderDate}</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('completeOrderInfo').innerHTML = orderInfo;
+            
+            // お客様情報
+            const customerInfo = `
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; border-left: 4px solid #4299e1;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; line-height: 1.6;">
+                        <div><strong>お客様名:</strong> ${orderData.customerName}</div>
+                        <div><strong>郵便番号:</strong> ${orderData.postalCode || '未入力'}</div>
+                        <div style="grid-column: 1 / -1;"><strong>住所:</strong> ${orderData.customerAddress || '未入力'}</div>
+                        <div><strong>電話番号:</strong> ${orderData.customerPhone || '未入力'}</div>
+                        <div><strong>メールアドレス:</strong> ${orderData.customerEmail || '未入力'}</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('completeCustomerInfo').innerHTML = customerInfo;
+            
+            // 商品情報
+            let productsInfo = '<div style="background: #f8f9fa; padding: 15px; border-radius: 6px; border-left: 4px solid #805ad5;">';
+            selectedProducts.forEach((product, index) => {
+                const subtotal = product.quantity * product.price;
+                productsInfo += `
+                    <div style="margin-bottom: 12px; padding: 12px; background: white; border-radius: 4px; border: 1px solid #e2e8f0;">
+                        <div style="font-weight: bold; margin-bottom: 5px;">${index + 1}. ${product.name}</div>
+                        <div style="color: #666; font-size: 14px;">
+                            商品コード: ${product.code} | 
+                            数量: ${product.quantity}個 × ¥${product.price.toLocaleString()} = 
+                            <strong>¥${subtotal.toLocaleString()}</strong>
+                        </div>
+                    </div>
+                `;
+            });
+            productsInfo += '</div>';
+            document.getElementById('completeProductsInfo').innerHTML = productsInfo;
+            
+            // 金額情報
+            const amountInfo = `
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; border-left: 4px solid #38a169;">
+                    <div style="line-height: 1.8; font-size: 16px;">
+                        <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
+                            <span>商品合計:</span>
+                            <span><strong>${orderData.subtotal}</strong></span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
+                            <span>送料:</span>
+                            <span><strong>${orderData.shipping}</strong></span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding: 12px 0; font-size: 18px; color: #38a169; border-top: 2px solid #38a169; margin-top: 8px;">
+                            <span><strong>合計【税込み】:</strong></span>
+                            <span><strong>${orderData.total}</strong></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('completeAmountInfo').innerHTML = amountInfo;
+            
+            // 画面を切り替え：確認画面を完全に隠して完了画面を表示
+            summaryDiv.style.display = 'none';
+            completeDiv.style.display = 'block';
+            
+            // フォーム全体を隠す
+            document.getElementById('orderForm').style.display = 'none';
+            
+            // 完了画面を最上位に移動して表示
+            const container = document.querySelector('.container');
+            container.appendChild(completeDiv);
+            
+            // 完了画面までスクロール
+            setTimeout(() => {
+                completeDiv.scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        }
+        
+        // 新しい受注作成
+        function newOrder() {
+            // 次の受注番号に更新
+            orderCounter++;
+            document.getElementById('orderNumber').value = orderCounter.toString().padStart(6, '0');
+            
+            // 完了画面を隠す
+            document.getElementById('orderComplete').style.display = 'none';
+            
+            // フォームを再表示
+            document.getElementById('orderForm').style.display = 'block';
+            
+            // フォームをリセット
+            resetForm();
+            
+            // ページトップにスクロール
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // 修正ボタン
+        function editOrder() {
+            document.getElementById('orderSummary').style.display = 'none';
+            document.querySelector('.submit-btn').style.display = 'block';
+        }
+        
+        // フォームリセット
+        function resetForm() {
+            document.getElementById('orderForm').reset();
+            document.getElementById('orderDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('orderSummary').style.display = 'none';
+            document.querySelector('.submit-btn').style.display = 'block';
+            
+            // 商品選択をリセット
+            const tbody = document.getElementById('itemsBody');
+            tbody.innerHTML = `
+                <tr>
+                    <td>
+                        <select class="product-select" style="width: 100%; border: none; background: transparent; padding: 8px;" onchange="selectProduct(this)">
+                            <option value="">商品を選択...</option>
+                        </select>
+                    </td>
+                    <td class="item-name" style="padding: 12px; font-weight: 500;">-</td>
+                    <td><input type="number" class="item-quantity" min="1" value="1" style="width: 100%; border: none; background: transparent; text-align: center;" oninput="calculateSubtotal(this)"></td>
+                    <td class="item-price" style="text-align: right; font-weight: 500;">¥0</td>
+                    <td class="item-subtotal" style="text-align: right; font-weight: bold;">¥0</td>
+                    <td><button type="button" onclick="removeItem(this)" style="background: #e53e3e; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">削除</button></td>
+                </tr>
+            `;
+            
+            // 最初の行のプルダウンのみ初期化
+            const firstSelect = tbody.querySelector('.product-select');
+            initializeProductSelect(firstSelect);
+            calculateTotal();
+        }
+        
+        // CSV ダウンロード機能
+        function downloadAllOrdersCSV() {
+            if (orderHistory.length === 0) {
+                alert('ダウンロードする受注データがありません。');
+                return;
+            }
+            
+            // CSV ヘッダー
+            const headers = [
+                '受注番号',
+                '受注日',
+                'お客様名',
+                '郵便番号',
+                '住所',
+                '電話番号',
+                'メールアドレス',
+                '商品コード',
+                '商品名',
+                '数量',
+                '単価',
+                '商品小計',
+                '受注小計',
+                '送料',
+                '受注合計',
+                '登録日時'
+            ];
+            
+            // CSV データ作成
+            let csvContent = headers.join(',') + '\n';
+            
+            orderHistory.forEach(order => {
+                if (order.products && order.products.length > 0) {
+                    // 商品がある場合、各商品を1行ずつ出力
+                    order.products.forEach((product, index) => {
+                        const row = [
+                            `"${order.orderNumber}"`,
+                            `"${order.orderDate}"`,
+                            `"${order.customerName}"`,
+                            `"${order.postalCode}"`,
+                            `"${order.customerAddress}"`,
+                            `"${order.customerPhone}"`,
+                            `"${order.customerEmail}"`,
+                            `"${product.code}"`,
+                            `"${product.name}"`,
+                            `"${product.quantity}"`,
+                            `"${product.price}"`,
+                            `"${product.quantity * product.price}"`,
+                            index === 0 ? `"${order.subtotal.replace('¥', '').replace(/,/g, '')}"` : '""',
+                            index === 0 ? `"${order.shipping ? order.shipping.replace('¥', '').replace(/,/g, '') : '800'}"` : '""',
+                            index === 0 ? `"${order.total.replace('¥', '').replace(/,/g, '')}"` : '""',
+                            index === 0 ? `"${new Date(order.timestamp).toLocaleString('ja-JP')}"` : '""'
+                        ];
+                        csvContent += row.join(',') + '\n';
+                    });
+                } else {
+                    // 商品がない場合（旧データ対応）
+                    const row = [
+                        `"${order.orderNumber}"`,
+                        `"${order.orderDate}"`,
+                        `"${order.customerName}"`,
+                        `"${order.postalCode || ''}"`,
+                        `"${order.customerAddress || ''}"`,
+                        `"${order.customerPhone || ''}"`,
+                        `"${order.customerEmail || ''}"`,
+                        '""',
+                        '""',
+                        '""',
+                        '""',
+                        '""',
+                        `"${order.subtotal ? order.subtotal.replace('¥', '').replace(/,/g, '') : ''}"`,
+                        `"${order.shipping ? order.shipping.replace('¥', '').replace(/,/g, '') : '800'}"`,
+                        `"${order.total ? order.total.replace('¥', '').replace(/,/g, '') : ''}"`,
+                        `"${order.timestamp ? new Date(order.timestamp).toLocaleString('ja-JP') : ''}"`
+                    ];
+                    csvContent += row.join(',') + '\n';
+                }
+            });
+            
+            // BOM付きでUTF-8として保存（Excelで文字化けしないように）
+            const bom = '\uFEFF';
+            const blob = new Blob([bom + csvContent], { type: 'text/csv;charset=utf-8;' });
+            
+            // ダウンロード実行
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `受注データ_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert(`${orderHistory.length}件の受注データをCSVでダウンロードしました。`);
+        }
+        
+        // 全データクリア機能
+        function clearAllData() {
+            if (confirm('本当に全ての受注データを削除しますか？\nこの操作は元に戻せません。')) {
+                if (confirm('最終確認：全ての受注データが削除されます。よろしいですか？')) {
+                    localStorage.removeItem('orderHistory');
+                    localStorage.removeItem('orderCounter');
+                    
+                    // 受注番号を1にリセット
+                    orderCounter = 1;
+                    orderHistory = [];
+                    document.getElementById('orderNumber').value = orderCounter.toString().padStart(6, '0');
+                    
+                    // フォームをクリア
+                    resetForm();
+                    
+                    alert('全ての受注データを削除しました。');
+                }
+            }
+        }
+        
+        // 管理者ボタンを追加
+        function addAdminButtons() {
+            document.getElementById('adminButtons').style.display = 'block';
+        }
+        
+        // 管理者モード切り替え
+        function toggleAdminMode() {
+            const password = prompt('管理者パスワードを入力してください:');
+            if (password === 'admin123') { // 簡易パスワード
+                const adminButtons = document.getElementById('adminButtons');
+                if (adminButtons.style.display === 'none') {
+                    adminButtons.style.display = 'block';
+                    alert('管理者モードが有効になりました。');
+                } else {
+                    adminButtons.style.display = 'none';
+                    alert('管理者モードが無効になりました。');
+                }
+            } else if (password !== null) {
+                alert('パスワードが間違っています。');
+            }
+        }
+        
+        // 新しいファイル読み込み
+        function reloadFile() {
+            if (confirm('新しいファイルを読み込みますか？\n現在のデータは保持されます。')) {
+                // タイトルを元に戻す
+                document.getElementById('systemTitle').textContent = '📊 受注表自動生成システム';
+                document.getElementById('systemSubtitle').textContent = 'Excel File to Order Form Generator';
+                
+                // 画面を切り替え
+                document.getElementById('uploadSection').style.display = 'block';
+                document.getElementById('orderSystem').style.display = 'none';
+                document.getElementById('fileInfo').style.display = 'none';
+                document.getElementById('productCount').style.display = 'none';
+                document.getElementById('adminButtons').style.display = 'none';
+                document.getElementById('fileInput').value = '';
+                
+                // トップにスクロール
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+    </script>
+</body>
+</html>
